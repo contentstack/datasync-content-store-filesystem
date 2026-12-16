@@ -14,6 +14,27 @@ export const filter: any = (data) => {
   return result;
 };
 
+/**
+ * Rejects a value (locale, content type, branch or any other pattern key) that cannot be a single safe path
+ * segment: empty, not a string, with a path separator, "..", or a NUL.
+ */
+export const assertSafeSegment = (name: string, value: any) => {
+  if (typeof value === "number") {
+    value = String(value);
+  }
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value === "." ||
+    value.indexOf("/") !== -1 ||
+    value.indexOf("\\") !== -1 ||
+    value.indexOf("..") !== -1 ||
+    value.indexOf("\u0000") !== -1
+  ) {
+    throw new TypeError(`Invalid ${name} for a file path: ${JSON.stringify(value)}`);
+  }
+};
+
 export const getPathKeys = (patternKeys, json) => {
   const pathKeys = [];
   for (let i = 0, keyLength = patternKeys.length; i < keyLength; i++) {
@@ -25,7 +46,9 @@ export const getPathKeys = (patternKeys, json) => {
         k = k.slice(0, idx);
       }
       if (json[k]) {
-        pathKeys.push(json[k]);
+        // every pattern key becomes a path part, so every one is checked
+        assertSafeSegment(k, json[k]);
+        pathKeys.push(typeof json[k] === "number" ? String(json[k]) : json[k]);
       } else {
         throw new TypeError(
           `The key ${k} did not exist on ${JSON.stringify(json)}`
