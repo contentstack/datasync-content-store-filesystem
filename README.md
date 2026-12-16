@@ -42,6 +42,23 @@ Here is the config table for the module:
 |--|--|--|--|
 | contentStore.baseDir|string|./_contents|**Optional**. The location of the file for storing the contents|
 
+### Path safety
+
+Every value that becomes a folder or file name in a content path (locale, content type, branch, and any other
+key in a custom pattern) is checked before the path is built. A value with a path separator, `..`, a NUL
+character, an empty value, or a value that is not a string is rejected.
+
+### Limits
+
+This store is meant for small stacks. It is not supported for large stacks.
+
+- Entries are kept as one JSON array per content type and locale. Every publish reads, parses and rewrites the
+  whole file, so the cost of one publish grows with the size of the file.
+- A file close to 512 MB (the largest string Node can hold) cannot be read. A content type with millions of
+  entries reaches this.
+- There is no lock around the read, change and write steps. Two publishes at the same time can lose an update.
+For a large stack use the MongoDB content store (`@contentstack/datasync-content-store-mongodb`).
+
 ### Further Reading
 
 -  [Getting started with Contentstack DataSync](https://www.contentstack.com/docs/guide/synchronization/contentstack-datasync)
